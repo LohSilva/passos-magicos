@@ -1,0 +1,11 @@
+#Bibliotecas base
+pandas
+numpy
+scikit-learn
+
+
+#Dashboard e visualização
+streamlit
+plotly
+matplotlib
+seaborn

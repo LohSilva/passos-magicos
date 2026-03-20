@@ -1,0 +1,24 @@
+#Ambiente virtual
+.venv/
+env/
+__pycache__/
+
+#Arquivos temporários e logs
+*.pyc
+*.log
+.DS_Store
+
+#Arquivos de dados e modelos
+data/raw/*
+data/interim/*
+
+#Ignora tudo em processed...
+data/processed/*
+#Não esquecer de incluir os dados processados para deploy
+!data/processed/.gitkeep
+
+#Arquivos de ambiente
+.env
+
+#Streamlit cache
+.streamlit/

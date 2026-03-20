@@ -1,0 +1,8 @@
+.venv
+__pycache__
+.git
+.env
+notebooks/*.ipynb_checkpoints
+data/raw/ 
+notebooks/*.ipynb
+.streamlit/
