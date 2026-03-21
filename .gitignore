@@ -21,4 +21,4 @@ data/processed/*
 .env
 
 #Streamlit cache
-.streamlit/
+#streamlit/cache/*
