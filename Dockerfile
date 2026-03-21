@@ -1,8 +1,11 @@
 #Usa uma imagem oficial do Python
 FROM python:3.11-slim
 
-#Define o diretório onde as coisas vão acontecer dentro do container
+#Definição do diretório onde as coisas vão acontecer dentro do container
 WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 #Instala dependências de sistema para o XGBoost e outras libs funcionarem
 RUN apt-get update && apt-get install -y \
@@ -10,9 +13,9 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 #Copia o arquivo de requisitos e instala as bibliotecas
-COPY requirements.txt .
+
 RUN pip install --upgrade pip
-RUN pip install --no-cache-dir -r requirements.txt
+
 
 #Copia todas as suas pastas (data, models, src, etc) para dentro do /app
 COPY . .

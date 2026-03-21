@@ -9,13 +9,13 @@ __pycache__/
 .DS_Store
 
 #Arquivos de dados e modelos
-data/raw/*
-data/interim/*
+data/bronze/*
+data/silver/*
 
 #Ignora tudo em processed...
 data/processed/*
 #Não esquecer de incluir os dados processados para deploy
-!data/processed/.gitkeep
+!data/silver/.gitkeep
 
 #Arquivos de ambiente
 .env
