@@ -4,37 +4,49 @@ import joblib
 import pandas as pd
 import matplotlib.pyplot as plt
 
-print("--- Gerando o SHAP para a Versão 5 (Fundo Claro) ---")
+print("--- Gerando o SHAP ---")
 
 #Caminhos
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")) 
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 caminho_modelo = os.path.join(project_root, "models", "modelo_risco_pipeline.joblib")
 caminho_dados = os.path.join(project_root, "data", "gold", "pede_passos_magicos_gold.csv")
 REPORTS_DIR = os.path.join(project_root, "reports", "figures")
 
-#Carga do Modelo e Dados
+#Carga do modelo e dados
 modelo_salvo = joblib.load(caminho_modelo)
-pipeline = modelo_salvo['pipeline']
-modelo_xgb = pipeline.named_steps['model']
-preprocessor = pipeline.named_steps['preprocessor']
+pipeline = modelo_salvo["pipeline"]
+modelo_xgb = pipeline.named_steps["model"]
+preprocessor = pipeline.named_steps["preprocessor"]
 
 df = pd.read_csv(caminho_dados)
 
 #Recriando exatamente o tratamento dos dados para o SHAP
 cols_indicadores = ['IDA', 'IEG', 'IPS', 'IPP', 'IPV', 'IAN', 'INDE']
-cols_contexto = ['Fase', 'Idade']
+cols_contexto = ['Fase', 'Idade', 'Defasagem']
 
-df_ml = df[['RA', 'Ano'] + cols_indicadores + cols_contexto].copy().dropna()
-df_ml['Fase'] = df_ml['Fase'].astype(str)
-df_ml = df_ml.sort_values(['RA', 'Ano'])
+#Garantir ordenação temporal
+df["Ano"] = pd.to_numeric(df["Ano"], errors="coerce")
+df = df.sort_values(["RA", "Ano"]).copy()
 
-df_ml['Delta_INDE'] = df_ml.groupby('RA')['INDE'].diff().fillna(0)
-df_ml['INDE_Proximo_Ano'] = df_ml.groupby('RA')['INDE'].shift(-1)
-df_ml = df_ml.dropna(subset=['INDE_Proximo_Ano'])
+#Garantir Delta_INDE
+if "Delta_INDE" not in df.columns:
+    df["Delta_INDE"] = df.groupby("RA")["INDE"].diff().fillna(0)
 
-df_ml['Aluno_Elite'] = (df_ml['INDE'] >= 8.0).astype(int)      
+#Criar variáveis derivadas iguais ao treino
+df["Aluno_Elite"] = (df["INDE"] >= 8.0).astype(int)
+df["Defasagem_Proximo_Ano"] = df.groupby("RA")["Defasagem"].shift(-1)
 
-features_finais = cols_indicadores + ['Idade', 'Fase', 'Aluno_Elite', 'Delta_INDE']
+#Manter apenas linhas que possuem próximo ano,
+#exatamente como no treino do novo target
+df_ml = df.dropna(subset=["Defasagem_Proximo_Ano"]).copy()
+
+#Seleção final das features
+features_finais = ['IDA', 'IEG', 'IPS', 'IPP', 'IPV', 'IAN', 'INDE',
+                   'Idade', 'Fase', 'Aluno_Elite', 'Delta_INDE']
+
+df_ml = df_ml[["RA", "Ano"] + features_finais].copy().dropna()
+df_ml["Fase"] = df_ml["Fase"].astype(str)
+
 X = df_ml[features_finais]
 
 #Transformação e SHAP
@@ -46,19 +58,30 @@ print("Calculando o SHAP (pode levar alguns segundos)...")
 explainer = shap.TreeExplainer(modelo_xgb)
 shap_values = explainer.shap_values(X_shap)
 
-#Voltamos para o estilo padrão claro do Matplotlib
-plt.style.use('default') 
+#Estilo claro
+plt.style.use("default")
 plt.figure(figsize=(10, 6))
 
-#Título com cor escura para facilitar a leitura
-plt.title('Raio-X do Modelo: O que mais impacta a previsão de Risco?', fontsize=14, pad=20, color='#333333', fontweight='bold')
+#Gerando gráfico
+shap.summary_plot(
+    shap_values,
+    X_shap,
+    plot_type="bar",
+    color="#2980b9",
+    show=False
+)
 
-#Gerando o gráfico com um azul mais elegante
-shap.summary_plot(shap_values, X_shap, plot_type="bar", color='#2980b9', show=False)
+plt.title(
+    "Variáveis mais relevantes para identificar risco de aumento da defasagem",
+    fontsize=14,
+    pad=20,
+    color="#333333",
+    fontweight="bold"
+)
 
-#Salvando com fundo branco garantido
-shap_path = os.path.join(REPORTS_DIR, '13_shap_feature_importance.png')
-plt.savefig(shap_path, dpi=300, bbox_inches='tight', facecolor='white')
+#Salvar
+shap_path = os.path.join(REPORTS_DIR, "13_shap_feature_importance.png")
+plt.savefig(shap_path, dpi=300, bbox_inches="tight", facecolor="white")
 plt.close()
 
 print(f"✅ SHAP salvo com sucesso para o relatório em: {shap_path}")

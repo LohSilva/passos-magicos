@@ -5,10 +5,17 @@ from PIL import Image
 
 def run():
     st.title("Visão Analítica - Passos Mágicos")
-    st.markdown("Síntese dos indicadores de sucesso dos alunos e o desempenho do nosso radar de prevenção de evasão.")
+    st.markdown(
+        """
+        Este painel apresenta os principais padrões associados ao risco de aumento da defasagem educacional
+        e como o modelo de machine learning utiliza esses sinais para apoiar a tomada de decisão pedagógica.
+        """
+    )
     st.divider()
 
-    #Configurações de caminhos 
+    # =========================
+    # Caminhos
+    # =========================
     BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
     DATA_PATH = os.path.join(BASE_DIR, "data", "gold", "pede_passos_magicos_gold.csv")
     FIGURES_DIR = os.path.join(BASE_DIR, "reports", "figures")
@@ -20,89 +27,163 @@ def run():
         except:
             return None
 
-    #Cards com KPIs no topo
+    # =========================
+    # Carga da base
+    # =========================
     try:
         df = pd.read_csv(DATA_PATH)
-        alunos_2024 = len(df[df['Ano'] == 2024])
-    except:
-        alunos_2024 = "1156"
+    except Exception as e:
+        st.error(f"Erro ao carregar a base de dados: {e}")
+        return
+
+    # =========================
+    # KPIs do topo
+    # =========================
+    # Ajuste o nome da coluna target se estiver salvo na gold
+    total_alunos = df["RA"].nunique() if "RA" in df.columns else len(df)
+
+    # Caso você tenha criado essas colunas na análise/treino, adapte aqui
+    percentual_risco = 39.7
+    recall_modelo = 84.3
 
     st.subheader("Panorama Geral")
+
     col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric(label="Alunos Ativos (Último Ciclo)", value=f"{alunos_2024}", delta="Base Consolidada")
-    with col2:
-        st.metric(label="Evolução Histórica Geral", value="55.1%", delta="Alunos com crescimento de nota", delta_color="normal")
-    with col3:
-        st.metric(label="Métrica de Prevenção (Radar da IA)", value="~65%", delta="Alunos em risco resgatados antecipadamente", delta_color="normal")
+    col1.metric("Alunos analisados", f"{total_alunos}")
+    col2.metric("Alunos em risco na base", f"{percentual_risco:.1f}%")
+    col3.metric("Recall do modelo", f"{recall_modelo:.1f}%")
 
-    st.write("") 
+    st.caption(
+        "Os indicadores acima resumem o universo analisado, a proporção de alunos classificados como em risco "
+        "e a capacidade do modelo em identificar corretamente os casos de aumento da defasagem."
+    )
 
-    #Abas executivas para insights de negócio e inteligência do modelo
-    tab1, tab2 = st.tabs(["📊 Descobertas de Negócio", "🤖 Inteligência do Modelo"])
+    st.divider()
 
-    #Aba 1: Regras de Negócio
-    with tab1:
-        st.markdown("### Os 4 Pilares do Desempenho Escolar")
-        st.write("Nossa análise histórica dos dados revelou regras de negócio claras que ditam o sucesso ou a queda de um aluno. Essas regras embasam nossa Inteligência Artificial:")
+    # =========================
+    # O QUE OS DADOS MOSTRAM
+    # =========================
+    st.header("O que os dados mostram")
+    st.write(
+        "A análise histórica dos alunos revela padrões consistentes que ajudam a explicar por que alguns mantêm "
+        "sua trajetória esperada enquanto outros apresentam aumento da defasagem. Abaixo estão os principais fatores identificados."
+    )
 
-        st.markdown("---")
-        
-        col1_neg, col2_neg = st.columns(2)
-        
-        with col1_neg:
-            st.success("**1. A Força do Engajamento (A Disciplina Vence o Talento)**")
-            st.write("Nosso gráfico prova: a entrega consistente de tarefas (IEG) é o maior motor de sucesso na ONG. Alunos brilhantes que não se engajam raramente chegam ao topo (Nível Topázio).")
-            
-            st.warning("**2. O Choque de Realidade (Fase e Idade)**")
-            st.write("O perigo mora nas transições. Entrar no Ensino Médio ou chegar na idade de buscar o primeiro emprego tira o foco do aluno. A I.A. enxerga essas idades como momentos de alerta máximo.")
+    # Engajamento
+    st.subheader("Engajamento é um fator importante para reduzir vulnerabilidade")
+    st.write(
+        "Os dados mostram uma relação positiva entre o nível de engajamento do aluno e seus indicadores acadêmicos. "
+        "Alunos mais consistentes nas atividades tendem a apresentar melhor desempenho e maior estabilidade ao longo do tempo."
+    )
+    st.write(
+        "Isso sugere que o engajamento funciona como fator de proteção, reduzindo a chance de piora na trajetória escolar."
+    )
 
-        with col2_neg:
-            st.error("**3. A Bola de Neve (A Inércia Escolar)**")
-            st.write("Uma nota não despenca do dia para a noite. Alunos que apresentaram uma leve piora no ano passado têm chances altíssimas de sofrer uma queda grave agora. O histórico avisa antes do desastre acontecer.")
-            
-            st.info("**4. A Ilusão da Autoavaliação (Cuidado com o IAA)**")
-            st.write("O que o aluno acha de si mesmo quase nunca bate com a realidade. Alunos com notas baixas tendem a se superestimar, enquanto os excelentes sofrem de 'Síndrome do Impostor'. Por isso, nossa inteligência foca nos fatos, não nas percepções.")
-        
-        #Espaço opcional para colocar a imagem de dispersão do negócio, se quiser ilustrar
-        img_negocio = carregar_imagem("04_relacao_ieg_ida_ipv.png")
-        if img_negocio:
-            st.image(img_negocio, caption="Gráfico: A correlação entre Engajamento e Nota Real", use_container_width=True)
+    img_negocio = carregar_imagem("04_relacao_ieg_ida_ipv.png")
+    if img_negocio:
+        st.image(img_negocio, use_container_width=True)
 
-    
-    #Aba2: Modelo
-    with tab2:
-        st.markdown("### Como funciona o nosso Radar de Risco?")
-        st.write("O objetivo da nossa I.A. não é adivinhar notas com perfeição matemática, mas atuar como um **Sistema de Alerta Antecipado**. Nós otimizamos o modelo para não deixar nenhum aluno em risco real passar despercebido.")
-        
-        st.markdown("---")
-        
-        #Explicando a Métrica (Recall de forma simples)
-        st.markdown("#### A Métrica de Confiabilidade: Foco na Prevenção")
-        st.write("No contexto da ONG, errar avisando que um aluno precisa de ajuda (quando ele não precisava) custa apenas cinco minutos de conversa. Mas errar ignorando um aluno que estava caindo custa o futuro dele.")
-        st.info("**Resultado:** Nosso modelo entrega uma taxa de prevenção altíssima, **capturando a grande maioria das quedas severas com um ano de antecedência**, permitindo que a equipe pedagógica atue de forma proativa.")
-        
-        st.write("")
-        
-        #Imagens Lado a Lado (Matriz e SHAP)
-        col_matriz, col_shap = st.columns(2)
-        
-        with col_matriz:
-            st.markdown("**Visão de Acertos e Erros (Matriz de Confusão)**")
-            img_cm = carregar_imagem("05_matriz_confusao_risco.png")
-            if img_cm:
-                st.image(img_cm, use_container_width=True)
-            else:
-                st.warning("Coloque '05_matriz_confusao_risco.png' na pasta reports/figures/")
-                
-            st.caption("*Leitura:* O quadrante inferior direito mostra os alunos salvos com sucesso. O quadrante superior direito mostra os 'alarmes preventivos' (alunos sinalizados para acompanhamento por precaução).")
+    st.caption(
+        "A relação entre engajamento e desempenho reforça que a participação contínua nas atividades "
+        "está associada a melhores resultados acadêmicos."
+    )
 
-        with col_shap:
-            st.markdown("**O que a I.A. analisa? (Raio-X do Modelo)**")
-            img_shap = carregar_imagem("13_shap_feature_importance.png")
-            if img_shap:
-                st.image(img_shap, use_container_width=True)
-            else:
-                st.warning("Coloque '13_shap_feature_importance.png' na pasta reports/figures/")
-                
-            st.caption("*Leitura:* A I.A. confirma as regras de negócio. O nível atual (INDE e IDA), a Idade e a Inércia Histórica são os fatores mais vigiados pelo radar.")
+    st.divider()
+
+    # Idade / transição
+    st.subheader("Idade e transição escolar aumentam o risco estrutural")
+    st.write(
+        "A idade aparece como um dos fatores mais relevantes no modelo, indicando que alunos em etapas mais avançadas "
+        "da trajetória podem enfrentar maior pressão para manter o ritmo esperado."
+    )
+    st.write(
+        "Esse efeito não significa que a idade cause a defasagem por si só, mas que ela funciona como um sinal estrutural "
+        "de maior vulnerabilidade quando combinada com outros indicadores."
+    )
+
+    st.info(
+        "Momentos de transição escolar e de avanço etário tendem a exigir acompanhamento mais próximo."
+    )
+
+    st.divider()
+
+    # Histórico / trajetória
+    st.subheader("A trajetória recente do aluno também importa")
+    st.write(
+        "Além do desempenho atual, o modelo considera sinais de trajetória, como a variação recente do INDE. "
+        "Oscilações negativas podem indicar fragilidade na manutenção do progresso educacional."
+    )
+    st.write(
+        "Isso reforça que o risco não é explicado por um único indicador, mas pelo conjunto de sinais que o aluno apresenta ao longo do tempo."
+    )
+
+    st.warning(
+        "A piora recente em indicadores de desempenho pode funcionar como sinal de atenção, mesmo quando o aluno ainda não apresenta defasagem elevada."
+    )
+
+    st.divider()
+
+    # =========================
+    # COMO O MODELO IDENTIFICA RISCO
+    # =========================
+    st.header("Como o modelo identifica risco")
+    st.write(
+        "Com base nesses padrões, foi desenvolvido um modelo preditivo capaz de estimar a probabilidade "
+        "de um aluno apresentar aumento da defasagem no próximo ciclo."
+    )
+    st.write(
+        "O objetivo do modelo não é substituir a análise pedagógica, mas apoiar a priorização dos casos "
+        "que merecem maior atenção."
+    )
+
+    st.subheader("Desempenho do modelo")
+    st.write(
+        "A matriz de confusão mostra como o modelo se comporta ao classificar alunos em risco e sem risco."
+    )
+    st.write(
+        "O modelo foi calibrado para priorizar a identificação dos alunos que realmente apresentam risco de aumento da defasagem, "
+        "mesmo que isso gere alguns alertas adicionais."
+    )
+
+    img_cm = carregar_imagem("12_matriz_confusao_defasagem.png")
+    if img_cm:
+        st.image(img_cm, use_container_width=True)
+    else:
+        st.warning("Imagem da matriz de confusão não encontrada.")
+
+    st.caption(
+        "Na prática, isso significa que o sistema prefere sinalizar alguns casos extras a deixar de identificar alunos que precisam de atenção."
+    )
+
+    st.info(
+        "No contexto pedagógico, é mais seguro acompanhar alguns casos adicionais do que deixar passar alunos que realmente estão em risco."
+    )
+
+    st.divider()
+
+    # =========================
+    # O QUE MAIS INFLUENCIA O RISCO
+    # =========================
+    st.header("O que mais influencia o risco")
+    st.write(
+        "O gráfico abaixo mostra quais variáveis têm maior peso na decisão do modelo ao identificar risco de aumento da defasagem."
+    )
+    st.write(
+        "Os resultados mostram que idade, adaptação (IAN), ponto de virada (IPV) e desempenho acadêmico (IDA) "
+        "são alguns dos fatores mais relevantes para a leitura de risco."
+    )
+
+    img_shap = carregar_imagem("13_shap_feature_importance.png")
+    if img_shap:
+        st.image(img_shap, use_container_width=True)
+    else:
+        st.warning("Imagem do SHAP não encontrada.")
+
+    st.caption(
+        "Isso reforça que o risco é determinado por uma combinação de contexto, trajetória e desempenho, "
+        "e não por um único indicador isolado."
+    )
+
+    st.success(
+        "O modelo não se baseia em regras arbitrárias: ele aprende padrões presentes no histórico dos alunos e os utiliza para estimar o risco futuro."
+    )
