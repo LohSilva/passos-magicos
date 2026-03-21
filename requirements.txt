@@ -1,11 +1,13 @@
 #Bibliotecas base
-pandas
-numpy
-scikit-learn
-
+pandas==2.3.3
+numpy==2.3.5
+scikit-learn==1.8.0
+joblib==1.5.3
+shap==0.50.0
+xgboost==3.2.0
 
 #Dashboard e visualização
-streamlit
-plotly
-matplotlib
-seaborn
+streamlit==1.54.0
+plotly==6.5.2
+matplotlib==3.10.8
+seaborn==0.13.2
