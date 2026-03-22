@@ -26,9 +26,8 @@ O projeto foi construído com foco em escalabilidade e boas práticas de Engenha
 
 ### Opção 1: Rodando via Docker (Recomendado / Produção)
 Para rodar o sistema em um ambiente totalmente isolado e livre de conflitos de versão:
-
-1. Clone este repositório:
 ```bash
+1. Clone este repositório:
 git clone [https://github.com/LohSilva/passos-magicos](https://github.com/LohSilva/passos-magicos)
 cd passos-magicos
 
